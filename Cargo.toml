@@ -1,5 +1,4 @@
 [workspace]
 members = [
-    "im-core"
-, "im-sdk"]
+    "im-server", "im-sdk","im-client"]
 resolver = "2"

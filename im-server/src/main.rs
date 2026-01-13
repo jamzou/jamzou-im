@@ -7,8 +7,9 @@ use tokio::sync::broadcast;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    let listener = TcpListener::bind("0.0.0.0:7000").await?;
-    println!("IM server listening on 0.0.0.0:7000");
+    let addr = "0.0.0.0:7082".to_string();
+    let listener = TcpListener::bind(&addr).await?;
+    println!("IM server listening on {}", addr);
 
     // 广播所有 IM 消息
     let (tx, _rx) = broadcast::channel::<ImMessage>(1000);
@@ -19,10 +20,10 @@ async fn main() -> anyhow::Result<()> {
         println!("New client: {}", addr);
 
         let tx_clone = tx.clone();
-        let mut rx = tx.subscribe();
+        let rx = tx.subscribe();
 
         tokio::spawn(async move {
-            if let Err(e) = handle_client(stream, tx_clone, &mut rx).await {
+            if let Err(e) = handle_client(stream, tx_clone, rx).await {
                 eprintln!("client error: {e:?}");
             }
         });
@@ -32,7 +33,7 @@ async fn main() -> anyhow::Result<()> {
 async fn handle_client(
     stream: TcpStream,
     tx: Arc<broadcast::Sender<ImMessage>>,
-    rx: &mut broadcast::Receiver<ImMessage>,
+    mut rx: broadcast::Receiver<ImMessage>,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let (reader, mut writer) = stream.into_split();
     let mut reader = BufReader::new(reader);
